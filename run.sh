@@ -384,17 +384,6 @@ usage_arch() {
   esac
 }
 
-write_usage_state() {
-  local state_file version tmp_file
-  state_file=$1
-  version=$2
-  mkdir -p "$USAGE_STATE_DIR"
-  tmp_file=$(mktemp "$USAGE_STATE_DIR/.usage.XXXXXX")
-  printf '%s\n' "$version" > "$tmp_file"
-  chmod 0644 "$tmp_file" 2>/dev/null || true
-  mv "$tmp_file" "$state_file"
-}
-
 fetch_usage_asset() {
   local asset base_url
   asset=$1
@@ -408,15 +397,154 @@ fetch_usage_asset() {
   fi
 }
 
-read_state_value() {
-  [ -r "$1" ] || return 0
-  tr -d '[:space:]' < "$1"
+usage_valid_version() {
+  case "$1" in
+    ''|*[!A-Za-z0-9._:+-]*) return 1 ;;
+  esac
+  [ "${#1}" -le 128 ]
 }
 
-report_usage_counts() {
-  local current_version accel arch state_file last_version action
+usage_valid_time() {
+  case "$1" in
+    ''|*[!0-9]*|0[0-9]*) return 1 ;;
+  esac
+  [ "${#1}" -le 10 ]
+}
 
-  [ "${WHISPER_DISABLE_USAGE_COUNTS:-0}" != "1" ] || return 0
+usage_read_version() (
+  [ -e "$1" ] || return 0
+  [ -f "$1" ] && [ -r "$1" ] || return 1
+  usage_version=$(head -c 256 "$1" | tr '\000' '?') || return 1
+  [ "${#usage_version}" -lt 256 ] || return 1
+  usage_version=$(printf '%s' "$usage_version" | tr -d '[:space:]') || return 1
+  [ -z "$usage_version" ] || usage_valid_version "$usage_version" || return 1
+  printf '%s' "$usage_version"
+)
+
+usage_write_state() (
+  # The temporary file and the destination are in the same directory.
+  usage_temp=$(mktemp .usage.XXXXXX) || return 1
+  trap 'rm -f -- "$usage_temp"' 0
+  printf '%s\n' "$3" > "$usage_temp" &&
+    chmod "$2" "$usage_temp" &&
+    mv -fT -- "$usage_temp" "$1"
+)
+
+usage_asset_allowed() (
+  usage_candidate=$1
+  shift
+  for usage_label do
+    case "$usage_candidate" in
+      "$usage_deploy-$usage_label"|"$usage_upgrade-$usage_label") return 0 ;;
+    esac
+  done
+  return 1
+)
+
+report_usage_stream() (
+  usage_marker=$1 usage_build=$2 usage_existing=$3 usage_disabled=$4
+  usage_deploy=$5 usage_upgrade=$6 usage_labels=$7
+  shift 6
+  usage_pending="${usage_marker%.version}.pending"
+  usage_lock="${usage_marker%.version}.lock"
+  export LC_ALL=C
+  umask 077
+
+  [ ! -L "$USAGE_STATE_DIR" ] || return 0
+  if [ "$usage_disabled" = 1 ] && [ ! -e "$USAGE_STATE_DIR/$usage_pending" ] &&
+      [ ! -L "$USAGE_STATE_DIR/$usage_pending" ]; then
+    return 0
+  fi
+  mkdir -p -- "$USAGE_STATE_DIR" && CDPATH='' cd -- "$USAGE_STATE_DIR" || return 0
+  # Keep the lock inode in place and let the kernel release it at exit.
+  if command -v flock >/dev/null 2>&1; then
+    [ ! -L "$usage_lock" ] && mkdir -p -- "$usage_lock" || return 0
+    exec 9< "$usage_lock"
+    flock -n 9 || return 0
+  fi
+
+  if [ "$usage_disabled" = 1 ]; then
+    rm -f -- "$usage_pending"
+    return 0
+  fi
+
+  usage_valid_version "$usage_build" || return 0
+  [ ! -L "$usage_marker" ] || return 0
+  usage_previous=$(usage_read_version "$usage_marker") || return 0
+  usage_current_asset=
+  if [ "$usage_build" != "$usage_previous" ]; then
+    if [ -z "$usage_previous" ] && [ "$usage_existing" = false ]; then
+      usage_current_asset="$usage_deploy-$usage_labels"
+    else
+      usage_current_asset="$usage_upgrade-$usage_labels"
+    fi
+  fi
+
+  usage_report_build=$usage_build
+  usage_report_asset=$usage_current_asset
+  usage_last_attempt=
+  [ ! -L "$usage_pending" ] || return 0
+  if [ -e "$usage_pending" ]; then
+    [ -f "$usage_pending" ] && [ -r "$usage_pending" ] || return 0
+    # The sentinel preserves trailing newlines for the one-line format check.
+    usage_record=$(
+      head -c 512 "$usage_pending" | tr '\000' '?'
+      printf '.'
+    ) || return 0
+    IFS='|' read -r usage_format usage_saved_build usage_saved_previous usage_saved_asset usage_saved_time <<EOF_PENDING
+$usage_record
+EOF_PENDING
+    [ "$usage_format" = 1 ] &&
+      [ "$usage_record" = "$usage_format|$usage_saved_build|$usage_saved_previous|$usage_saved_asset|$usage_saved_time
+." ] &&
+      usage_valid_version "$usage_saved_build" &&
+      { [ -z "$usage_saved_previous" ] || usage_valid_version "$usage_saved_previous"; } &&
+      usage_asset_allowed "$usage_saved_asset" "$@" &&
+      usage_valid_time "$usage_saved_time" || return 0
+
+    if [ "$usage_previous" = "$usage_saved_build" ] || [ "$usage_previous" != "$usage_saved_previous" ]; then
+      # A previous send or an older image already wrote a newer marker.
+      rm -f -- "$usage_pending" || return 0
+    else
+      usage_report_build=$usage_saved_build
+      usage_report_asset=$usage_saved_asset
+      usage_last_attempt=$usage_saved_time
+    fi
+  fi
+  [ -n "$usage_report_asset" ] || return 0
+
+  usage_now=$(date +%s) && usage_valid_time "$usage_now" || return 0
+  if [ -n "$usage_last_attempt" ]; then
+    if [ "$usage_now" -lt "$usage_last_attempt" ]; then
+      # Rebase the cooldown if the system clock moved backwards.
+      usage_write_state "$usage_pending" 0600 "1|$usage_report_build|$usage_previous|$usage_report_asset|$usage_now"
+      return 0
+    fi
+    [ "$((usage_now - usage_last_attempt))" -ge 900 ] || return 0
+  fi
+  usage_write_state "$usage_pending" 0600 "1|$usage_report_build|$usage_previous|$usage_report_asset|$usage_now" || return 0
+
+  usage_delivered=false
+  # Keep the lock in this shell, even if the client starts another process.
+  if fetch_usage_asset "$usage_report_asset" 9<&-; then
+    usage_delivered=true
+  fi
+  # An older image does not take this lock. Respect any marker it advanced.
+  [ ! -L "$usage_marker" ] || return 0
+  usage_after=$(usage_read_version "$usage_marker") || return 0
+  [ "$usage_after" = "$usage_previous" ] || return 0
+
+  if $usage_delivered; then
+    usage_write_state "$usage_marker" 0644 "$usage_report_build" && rm -f -- "$usage_pending"
+  elif [ "$usage_report_build" != "$usage_build" ] && [ -n "$usage_current_asset" ]; then
+    # Give the old report its next attempt before letting a new build replace it.
+    usage_write_state "$usage_pending" 0600 "1|$usage_build|$usage_previous|$usage_current_asset|$usage_now"
+  fi
+  return 0
+) 2>/dev/null
+
+report_usage_counts() {
+  local current_version accel arch
   $data_mounted || return 0
 
   current_version="${IMAGE_FLAVOR:-unknown}-${IMAGE_VER:-unknown}"
@@ -425,26 +553,9 @@ report_usage_counts() {
     *) accel=cpu ;;
   esac
   arch=$(usage_arch)
-
-  state_file="$USAGE_STATE_DIR/whisper.version"
-  last_version=$(read_state_value "$state_file")
-  action=
-
-  if [ -z "$last_version" ]; then
-    if $data_existing; then
-      action=upgrade
-    else
-      action=deploy
-    fi
-  elif [ "$last_version" != "$current_version" ]; then
-    action=upgrade
-  fi
-
-  if [ -n "$action" ]; then
-    if fetch_usage_asset "cu-v1-whisper-$action-$accel-$arch"; then
-      write_usage_state "$state_file" "$current_version"
-    fi
-  fi
+  report_usage_stream "whisper.version" "$current_version" "$data_existing" \
+    "${WHISPER_DISABLE_USAGE_COUNTS:-0}" cu-v1-whisper-deploy cu-v1-whisper-upgrade "$accel-$arch" \
+    cpu-amd64 cpu-arm64 cpu-other cuda-amd64 cuda-arm64 cuda-other || true
 }
 
 if [ "${WHISPER_API_KEY_FROM_FILE:-}" = 1 ]; then
