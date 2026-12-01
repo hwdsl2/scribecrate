@@ -389,7 +389,7 @@ fetch_usage_asset() {
   asset=$1
   base_url=${USAGE_BASE_URL%/}
   if command -v curl >/dev/null 2>&1; then
-    curl -fsSL --max-time 5 -o /dev/null "$base_url/$asset" >/dev/null 2>&1
+    curl -fsSL --max-time 5 --retry 1 --retry-max-time 7 -o - "$base_url/$asset" >/dev/null 2>&1
   elif command -v wget >/dev/null 2>&1; then
     wget -q -T 5 -O /dev/null "$base_url/$asset" >/dev/null 2>&1
   else
@@ -459,7 +459,9 @@ report_usage_stream() (
   # Keep the lock inode in place and let the kernel release it at exit.
   if command -v flock >/dev/null 2>&1; then
     [ ! -L "$usage_lock" ] && mkdir -p -- "$usage_lock" || return 0
-    exec 9< "$usage_lock"
+    usage_lock_file="$usage_lock/lock"
+    [ ! -L "$usage_lock_file" ] && { [ ! -e "$usage_lock_file" ] || [ -f "$usage_lock_file" ]; } || return 0
+    exec 9>> "$usage_lock_file" || return 0
     flock -n 9 || return 0
   fi
 
