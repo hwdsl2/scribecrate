@@ -27,7 +27,7 @@ ScribeCrate предоставляет API для преобразования �
 
 Также доступен в составе [Self-Hosted AI Stack](https://github.com/hwdsl2/self-hosted-ai-stack/blob/main/docs/README-ru.md), который развёртывает полный AI-стек на собственном сервере одной командой.
 
-> 📘 **The Self-Hosted AI Builder’s Guide** показывает, как настроить этот сервис и использовать его вместе с другими инструментами ИИ в собственной инфраструктуре. [Kindle](https://books2read.com/aiguide?store=amazon) · [книга в мягкой обложке](https://books2read.com/aiguide?store=amazon-paperback&format=PAPERBACK) · [Google Play](https://books2read.com/aiguide?store=google)
+> 📘 **The Self-Hosted AI Builder’s Guide** (электронная книга за $0.99) показывает, как настроить этот сервис и использовать его вместе с другими инструментами ИИ в собственной инфраструктуре. [Kindle](https://books2read.com/aiguide?store=amazon) · [книга в мягкой обложке](https://books2read.com/aiguide?store=amazon-paperback&format=PAPERBACK) · [Google Play](https://books2read.com/aiguide?store=google)
 
 ## Быстрый старт
 
