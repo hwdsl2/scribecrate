@@ -27,7 +27,7 @@ ScribeCrate 是一个自托管的语音转文字 API，用于转录音频、生�
 
 也可作为 [Self-Hosted AI Stack](https://github.com/hwdsl2/self-hosted-ai-stack/blob/main/docs/README-zh.md) 的一部分使用，一条命令即可部署完整的自托管 AI 技术栈。
 
-> 📘 **The Self-Hosted AI Builder’s Guide**（电子书 $0.99） 介绍如何配置此服务，以及如何将其与其他自托管 AI 工具配合使用。 [Kindle](https://books2read.com/aiguide?store=amazon) · [平装书](https://books2read.com/aiguide?store=amazon-paperback&format=PAPERBACK) · [Google Play](https://books2read.com/aiguide?store=google)
+> 📘 **The Self-Hosted AI Builder’s Guide** 介绍如何配置此服务，并将其与其他自托管 AI 工具集成。 **电子书现价 $0.99**（[Kindle](https://books2read.com/aiguide?store=amazon)、[Google Play](https://books2read.com/aiguide?store=google)） · [平装书](https://books2read.com/aiguide?store=amazon-paperback&format=PAPERBACK)
 
 ## 快速开始
 
