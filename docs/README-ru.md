@@ -8,6 +8,8 @@
 
 ScribeCrate предоставляет API для преобразования речи в текст на собственном сервере, позволяющий транскрибировать аудио, создавать субтитры и переводить речь на английский язык. Сервер предоставляет совместимые с OpenAI конечные точки транскрибации и перевода, используя модели [Whisper](https://github.com/openai/whisper) и движок [faster-whisper](https://github.com/SYSTRAN/faster-whisper). Разверните сервер с помощью Docker на CPU или NVIDIA GPU.
 
+🎬 **ScribeCrate в выпуске [Linus Tech Tips](https://www.youtube.com/watch?v=zjON__Yeak0&t=169s)** — Посмотрите, как команда LTT с помощью ScribeCrate развернула на собственном сервере систему транскрибации встреч, чтобы заменить сервис стоимостью 6 000 долларов в год.
+
 **Возможности:**
 
 - **Совместимый с OpenAI API:** конечные точки `POST /v1/audio/transcriptions` и `POST /v1/audio/translations` для интеграции с клиентами, поддерживающими OpenAI Whisper API.

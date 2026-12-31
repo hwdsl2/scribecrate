@@ -8,6 +8,8 @@
 
 ScribeCrate is a self-hosted speech-to-text API for transcribing audio, generating subtitles, and translating speech into English. It provides OpenAI-compatible transcription and translation endpoints using [Whisper](https://github.com/openai/whisper) models, powered by [faster-whisper](https://github.com/SYSTRAN/faster-whisper). Deploy with Docker on CPU or an NVIDIA GPU.
 
+🎬 **Featured on [Linus Tech Tips](https://www.youtube.com/watch?v=zjON__Yeak0&t=169s)** — See how the LTT team used ScribeCrate to build a self-hosted alternative to a $6,000/year transcription subscription.
+
 **Features:**
 
 - **OpenAI-compatible API:** `POST /v1/audio/transcriptions` and `POST /v1/audio/translations` endpoints for integration with clients that support the OpenAI Whisper API.

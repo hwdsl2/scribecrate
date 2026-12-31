@@ -8,6 +8,8 @@
 
 ScribeCrate 是一个自托管的语音转文字 API，用于转录音频、生成字幕，并将语音翻译为英语。它使用 [Whisper](https://github.com/openai/whisper) 模型，由 [faster-whisper](https://github.com/SYSTRAN/faster-whisper) 驱动，提供兼容 OpenAI 的转录和翻译接口。可通过 Docker 部署，使用 CPU 或 NVIDIA GPU 运行。
 
+🎬 **ScribeCrate 登上 [Linus Tech Tips](https://www.youtube.com/watch?v=zjON__Yeak0&t=169s) 频道** — 看看 LTT 团队如何使用 ScribeCrate 自建会议转录系统，以替代年费 6,000 美元的订阅服务。
+
 **功能特性：**
 
 - **兼容 OpenAI 的 API：** 提供 `POST /v1/audio/transcriptions` 和 `POST /v1/audio/translations` 接口，可与支持 OpenAI Whisper API 的客户端集成。
