@@ -8,8 +8,12 @@ permissions:
 jobs:
   cuda_test:
     timeout-minutes: 45
-    runs-on: ubuntu-24.04
+    runs-on: ${{ matrix.runner }}
     if: github.repository_owner == 'hwdsl2'
+    strategy:
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+      fail-fast: false
     steps:
       - uses: actions/checkout@v7
         with:
@@ -80,6 +84,16 @@ jobs:
           docker exec whisper-cuda-runtime-test whisper_manage --showinfo
           docker exec whisper-cuda-runtime-test whisper_manage --listmodels
           docker exec whisper-cuda-runtime-test python3 -c 'import faster_whisper; print("faster-whisper import ok")'
+          # This verifies that CTranslate2 was compiled with CUDA support, not GPU inference.
+          # Without a GPU, the call still fails, but for another reason.
+          docker exec whisper-cuda-runtime-test python3 -c \
+            'import ctranslate2; ctranslate2.get_supported_compute_types("cuda")' 2>&1 \
+            | tee "$RUNNER_TEMP/ctranslate2-cuda.txt" || true
+          if grep -q 'not compiled with CUDA support' "$RUNNER_TEMP/ctranslate2-cuda.txt"; then
+            echo "CTranslate2 has no CUDA support"
+            exit 1
+          fi
+
           # This verifies argument compatibility on CPU, not GPU inference.
           docker exec whisper-cuda-runtime-test python3 -c \
             'import inspect; from faster_whisper import WhisperModel; p = inspect.signature(WhisperModel.transcribe).parameters; assert {"condition_on_previous_text", "no_repeat_ngram_size"} <= p.keys()'
@@ -103,4 +117,4 @@ jobs:
           docker rm -f whisper-cuda-runtime-test || true
           docker volume rm whisper-cuda-runtime-test-data || true
           docker rmi whisper-cuda-test || true
-          rm -f "$RUNNER_TEMP/whisper-diarization.wav"
+          rm -f "$RUNNER_TEMP/whisper-diarization.wav" "$RUNNER_TEMP/ctranslate2-cuda.txt"

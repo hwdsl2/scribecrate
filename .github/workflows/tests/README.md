@@ -52,8 +52,9 @@ speech and synthetic noise; it is not a reproduction of a private recording.
 
 ## Coverage limits
 
-Unit and HTTP tests do not measure model accuracy. The CPU image checks include
-amd64 and arm64; the CUDA image is tested in CPU mode on a non-GPU runner.
+Unit and HTTP tests do not measure model accuracy. The CPU and CUDA
+image checks include amd64 and arm64; the CUDA image is tested in CPU mode on
+non-GPU runners, with a check that CTranslate2 was compiled with CUDA support.
 These jobs do not establish GPU performance or a successful hosted Colab run.
 Diarization timings are diagnostic and do not guarantee fixed speedups,
 identical clustering across machines or new concurrency guarantees.

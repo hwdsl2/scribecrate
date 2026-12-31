@@ -4,7 +4,50 @@
 # This work is licensed under the MIT License
 # See: https://opensource.org/licenses/MIT
 
-FROM nvidia/cuda:12.9.2-cudnn-runtime-ubuntu24.04
+# Keep the runtime image as the first FROM: check_update_cuda.yml watches it for updates.
+FROM nvidia/cuda:12.9.2-cudnn-runtime-ubuntu24.04 AS runtime
+
+# amd64: the CTranslate2 package on PyPI supports CUDA, so this stage is empty.
+FROM scratch AS ctranslate2-amd64
+WORKDIR /out
+
+# arm64: the CTranslate2 package on PyPI is CPU only, so build the unmodified release with CUDA.
+# See https://github.com/OpenNMT/CTranslate2/blob/v4.9.5/docs/installation.md
+FROM nvidia/cuda:12.9.2-cudnn-devel-ubuntu24.04 AS ctranslate2-arm64
+ARG CTRANSLATE2_VERSION=4.9.5
+# 90: GH200, 100: GB200, 120: DGX Spark, RTX Spark (12.1) and other Blackwell GPUs.
+ARG CTRANSLATE2_CUDA_ARCHITECTURES="90-real;100-real;120"
+ARG CTRANSLATE2_BUILD_JOBS
+RUN set -x \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates cmake g++ git ninja-build python3-dev python3-venv \
+    && git clone --depth 1 --branch "v${CTRANSLATE2_VERSION}" --recurse-submodules --shallow-submodules \
+         https://github.com/OpenNMT/CTranslate2.git /src \
+    && cmake -S /src -B /src/build -G Ninja \
+         -DCMAKE_BUILD_TYPE=Release \
+         -DCMAKE_INSTALL_PREFIX=/usr/local \
+         -DCMAKE_INSTALL_LIBDIR=lib \
+         -DBUILD_CLI=OFF \
+         -DOPENMP_RUNTIME=COMP \
+         -DWITH_MKL=OFF \
+         -DWITH_RUY=ON \
+         -DWITH_CUDA=ON \
+         -DWITH_CUDNN=ON \
+         -DCMAKE_CUDA_FLAGS="-Xfatbin=-compress-all" \
+         -DCMAKE_CUDA_ARCHITECTURES="${CTRANSLATE2_CUDA_ARCHITECTURES}" \
+    && cmake --build /src/build -j "${CTRANSLATE2_BUILD_JOBS:-$(nproc)}" \
+    && cmake --install /src/build --strip \
+    && python3 -m venv /tmp/venv \
+    && /tmp/venv/bin/pip install --no-cache-dir -r /src/python/install_requirements.txt \
+    && cd /src/python \
+    && /tmp/venv/bin/python setup.py bdist_wheel --dist-dir /out \
+    && mkdir -p /out/lib \
+    && cp -a /usr/local/lib/libctranslate2.so* /out/lib/
+
+ARG TARGETARCH
+FROM ctranslate2-${TARGETARCH} AS ctranslate2
+
+FROM runtime
 
 WORKDIR /opt/src
 
@@ -15,11 +58,18 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 # faster-whisper decodes audio via the PyAV library (bundled FFmpeg libraries).
 # PyAV 19 removed metadata_errors, which faster-whisper's decoder still uses.
 # curl is used by run.sh for the public-IP lookup and the health-check poll.
+# On arm64 the CTranslate2 package comes from the build stage above. On amd64 that folder is empty.
+COPY --from=ctranslate2 /out/ /tmp/ctranslate2/
 RUN set -x \
     && apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates curl bzip2 python3 python3-venv \
+    && if [ -d /tmp/ctranslate2/lib ]; then \
+         apt-get install -y --no-install-recommends libgomp1 \
+         && cp -a /tmp/ctranslate2/lib/. /usr/local/lib/ && ldconfig; \
+       fi \
     && python3 -m venv /opt/venv \
     && pip install --no-cache-dir --upgrade pip \
+    && find /tmp/ctranslate2 -name '*.whl' -exec pip install --no-cache-dir {} + \
     && pip install --no-cache-dir --uploaded-prior-to P7D \
          faster-whisper \
          "av>=11,<19" \
@@ -28,7 +78,7 @@ RUN set -x \
          python-multipart \
          sherpa-onnx \
     && apt-get autoremove -y \
-    && rm -rf /var/lib/apt/lists/* \
+    && rm -rf /var/lib/apt/lists/* /tmp/ctranslate2 \
     && find /opt/venv -name '*.pyi' -delete \
     && { find /opt/venv -type d -name '__pycache__' -exec rm -rf {} + 2>/dev/null || true; } \
     && mkdir -p /var/lib/whisper
