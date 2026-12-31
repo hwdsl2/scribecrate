@@ -8,8 +8,6 @@
 
 ScribeCrate is a self-hosted speech-to-text API for transcribing audio, generating subtitles, and translating speech into English. It provides OpenAI-compatible transcription and translation endpoints using [Whisper](https://github.com/openai/whisper) models, powered by [faster-whisper](https://github.com/SYSTRAN/faster-whisper). Deploy with Docker on CPU or an NVIDIA GPU.
 
-> Previously known as `docker-whisper`, maintained by [hwdsl2](https://github.com/hwdsl2). The Docker image name remains `hwdsl2/whisper-server`.
-
 **Features:**
 
 - **OpenAI-compatible API:** `POST /v1/audio/transcriptions` and `POST /v1/audio/translations` endpoints for integration with clients that support the OpenAI Whisper API.
@@ -594,7 +592,7 @@ All server data is stored in the Docker volume (`/var/lib/whisper` inside the co
 
 Back up the Docker volume to preserve downloaded models. Models are large (145 MB – 3 GB) and can take several minutes to download on first start; preserving the volume avoids re-downloading on container recreation.
 
-**Tip:** The `/var/lib/whisper` volume uses the same HuggingFace cache layout as `docker-whisper-live`'s `/var/lib/whisper-live` volume. If you have already downloaded a model with `docker-whisper-live`, you can bind-mount the same volume directory to avoid re-downloading.
+**Tip:** The `/var/lib/whisper` volume uses the same HuggingFace cache layout as ScribeCrate Live's `/var/lib/whisper-live` volume. If you have already downloaded a model with ScribeCrate Live, you can bind-mount the same volume directory to avoid re-downloading.
 
 ## Managing the server
 

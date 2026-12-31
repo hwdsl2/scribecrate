@@ -8,8 +8,6 @@
 
 ScribeCrate 是一个自托管的语音转文字 API，用于转录音频、生成字幕，并将语音翻译为英语。它使用 [Whisper](https://github.com/openai/whisper) 模型，由 [faster-whisper](https://github.com/SYSTRAN/faster-whisper) 驱动，提供兼容 OpenAI 的转录和翻译接口。可通过 Docker 部署，使用 CPU 或 NVIDIA GPU 运行。
 
-> 本项目原名为 `docker-whisper`，由 [hwdsl2](https://github.com/hwdsl2) 维护。Docker 镜像名称仍为 `hwdsl2/whisper-server`。
-
 **功能特性：**
 
 - **兼容 OpenAI 的 API：** 提供 `POST /v1/audio/transcriptions` 和 `POST /v1/audio/translations` 接口，可与支持 OpenAI Whisper API 的客户端集成。
@@ -588,7 +586,7 @@ http://您的服务器IP:9000/docs
 
 请备份 Docker 数据卷以保留已下载的模型。模型文件较大（145 MB – 3 GB），首次启动时下载可能需要数分钟；保留数据卷可避免在重建容器时重新下载。
 
-**提示：** `/var/lib/whisper` 数据卷与 `docker-whisper-live` 的 `/var/lib/whisper-live` 数据卷使用相同的 HuggingFace 缓存布局。如果已通过 `docker-whisper-live` 下载了模型，可绑定挂载相同的数据卷目录以避免重复下载。
+**提示：** `/var/lib/whisper` 数据卷与 ScribeCrate Live 的 `/var/lib/whisper-live` 数据卷使用相同的 HuggingFace 缓存布局。如果已通过 ScribeCrate Live 下载了模型，可绑定挂载相同的数据卷目录以避免重复下载。
 
 ## 管理服务器
 
