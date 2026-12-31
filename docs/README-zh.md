@@ -25,7 +25,7 @@ ScribeCrate 是一个自托管的语音转文字 API，用于转录音频、生�
 
 **在线试用：** [在 Colab 中打开](https://selfhostedaistack.com/scribecrate-notebook)（无需 Docker 或本地安装）
 
-也可作为 [Self-Hosted AI Stack](https://github.com/hwdsl2/self-hosted-ai-stack/blob/main/docs/README-zh.md) 的一部分使用，一条命令即可部署完整的自托管 AI 技术栈。
+**另提供：** [ScribeCrate Live](https://github.com/hwdsl2/scribecrate-live/blob/main/docs/README-zh.md)（实时语音转文字）、[SpeakCrate](https://github.com/hwdsl2/speakcrate/blob/main/docs/README-zh.md)（文本转语音）和 [Self-Hosted AI Stack](https://github.com/hwdsl2/self-hosted-ai-stack/blob/main/docs/README-zh.md)（完整的语音处理流程）。
 
 > 📘 **The Self-Hosted AI Builder’s Guide** 介绍如何配置此服务，并将其与其他自托管 AI 工具集成。 **电子书现价 $0.99**（[Kindle](https://books2read.com/aiguide?store=amazon)、[Google Play](https://books2read.com/aiguide?store=google)） · [平装书](https://books2read.com/aiguide?store=amazon-paperback&format=PAPERBACK)
 

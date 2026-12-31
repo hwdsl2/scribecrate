@@ -25,7 +25,7 @@ ScribeCrate предоставляет API для преобразования �
 
 **Попробовать онлайн:** [Открыть в Colab](https://selfhostedaistack.com/scribecrate-notebook) (Docker и локальная установка не требуются)
 
-Также доступен в составе [Self-Hosted AI Stack](https://github.com/hwdsl2/self-hosted-ai-stack/blob/main/docs/README-ru.md), который развёртывает полный AI-стек на собственном сервере одной командой.
+**Также доступно:** [ScribeCrate Live](https://github.com/hwdsl2/scribecrate-live/blob/main/docs/README-ru.md) для распознавания речи в реальном времени, [SpeakCrate](https://github.com/hwdsl2/speakcrate/blob/main/docs/README-ru.md) для синтеза речи и [Self-Hosted AI Stack](https://github.com/hwdsl2/self-hosted-ai-stack/blob/main/docs/README-ru.md) для полного цикла обработки речи.
 
 > 📘 **The Self-Hosted AI Builder’s Guide** показывает, как настроить этот сервис и подключить его к другим инструментам ИИ в собственной инфраструктуре. **Электронная книга сейчас за $0.99** ([Kindle](https://books2read.com/aiguide?store=amazon) и [Google Play](https://books2read.com/aiguide?store=google)) · [Книга в мягкой обложке](https://books2read.com/aiguide?store=amazon-paperback&format=PAPERBACK)
 
