@@ -57,7 +57,7 @@ docker run \
     -d hwdsl2/whisper-server:cuda
 ```
 
-**Requirements:** NVIDIA GPU, [NVIDIA driver](https://www.nvidia.com/en-us/drivers/) 575.57.08+ (Linux) or 576.57+ (Windows), and the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html) installed on the host. The `:cuda` image is `linux/amd64` only.
+**Requirements:** NVIDIA GPU, [NVIDIA driver](https://www.nvidia.com/en-us/drivers/) 575.57.08+ (Linux) or 576.57+ (Windows), and the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html) installed on the host. The `:cuda` image supports `linux/amd64` and `linux/arm64` (e.g. NVIDIA DGX Spark and RTX Spark, not Jetson).
 
 </details>
 
@@ -144,10 +144,10 @@ ScribeCrate Live is a separately deployed server powered by [WhisperLive](https:
 
 **For GPU acceleration (`:cuda` image):**
 
-- NVIDIA GPU with CUDA support (Compute Capability 6.0+)
+- NVIDIA GPU with CUDA support (Compute Capability 6.0+ on `amd64`; 9.0, 10.0 or 12.x on `arm64`)
 - [NVIDIA driver](https://www.nvidia.com/en-us/drivers/) 575.57.08+ (Linux) or 576.57+ (Windows) installed on the host
 - [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html) installed
-- The `:cuda` image supports `linux/amd64` only
+- The `:cuda` image supports `linux/amd64` and `linux/arm64` (e.g. NVIDIA DGX Spark and RTX Spark, not Jetson)
 
 For internet-facing deployments, see [Using a reverse proxy](#using-a-reverse-proxy) to add HTTPS.
 
@@ -172,7 +172,7 @@ docker pull quay.io/hwdsl2/whisper-server
 docker image tag quay.io/hwdsl2/whisper-server hwdsl2/whisper-server
 ```
 
-CPU images support `linux/amd64` and `linux/arm64`. The `:cuda` tag supports `linux/amd64` only.
+CPU images and the `:cuda` tag support `linux/amd64` and `linux/arm64`.
 
 ## Environment variables
 

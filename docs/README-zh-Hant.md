@@ -57,7 +57,7 @@ docker run \
     -d hwdsl2/whisper-server:cuda
 ```
 
-**需求：** NVIDIA GPU、[NVIDIA 驅動程式](https://www.nvidia.com/en-us/drivers/) 575.57.08+（Linux）或 576.57+（Windows），以及主機上已安裝 [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html)。`:cuda` 映像僅支援 `linux/amd64`。
+**需求：** NVIDIA GPU、[NVIDIA 驅動程式](https://www.nvidia.com/en-us/drivers/) 575.57.08+（Linux）或 576.57+（Windows），以及主機上已安裝 [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html)。`:cuda` 映像支援 `linux/amd64` 和 `linux/arm64`（例如 NVIDIA DGX Spark 和 RTX Spark，不支援 Jetson）。
 
 </details>
 
@@ -144,10 +144,10 @@ ScribeCrate Live 是獨立部署的伺服器，由 [WhisperLive](https://github.
 
 **GPU 加速（`:cuda` 映像）需求：**
 
-- 支援 CUDA 的 NVIDIA GPU（計算能力 6.0+）
+- 支援 CUDA 的 NVIDIA GPU（計算能力：`amd64` 為 6.0+；`arm64` 為 9.0、10.0 或 12.x）
 - 主機已安裝 [NVIDIA 驅動程式](https://www.nvidia.com/en-us/drivers/) 575.57.08+（Linux）或 576.57+（Windows）
 - 已安裝 [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html)
-- `:cuda` 映像僅支援 `linux/amd64`
+- `:cuda` 映像支援 `linux/amd64` 和 `linux/arm64`（例如 NVIDIA DGX Spark 和 RTX Spark，不支援 Jetson）
 
 如需面向公網部署，請參閱[使用反向代理](#使用反向代理)以啟用 HTTPS。
 
@@ -172,7 +172,7 @@ docker pull quay.io/hwdsl2/whisper-server
 docker image tag quay.io/hwdsl2/whisper-server hwdsl2/whisper-server
 ```
 
-CPU 映像支援 `linux/amd64` 和 `linux/arm64`。`:cuda` 標籤僅支援 `linux/amd64`。
+CPU 映像和 `:cuda` 標籤均支援 `linux/amd64` 和 `linux/arm64`。
 
 ## 環境變數
 

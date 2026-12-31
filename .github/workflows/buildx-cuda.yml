@@ -23,7 +23,7 @@ permissions:
   contents: read
 
 jobs:
-  buildx-cuda:
+  buildx-cuda-amd64:
     runs-on: ubuntu-24.04
     if: github.repository_owner == 'hwdsl2'
     steps:
@@ -35,9 +35,9 @@ jobs:
         with:
           path: |
             ${{ runner.temp }}/.buildx-cache-cuda
-          key: ${{ secrets.CACHE_NAME }}-cuda-${{ github.sha }}-${{ github.run_id }}
+          key: ${{ secrets.CACHE_NAME }}-cuda-amd64-${{ github.sha }}-${{ github.run_id }}
           restore-keys: |
-            ${{ secrets.CACHE_NAME }}-cuda-
+            ${{ secrets.CACHE_NAME }}-cuda-amd64-
       - name: Set up Buildx
         id: setup_buildx
         shell: bash
@@ -59,7 +59,7 @@ jobs:
           DOCKER_USER: ${{ github.repository_owner }}
           DOCKER_TOKEN: ${{ secrets.DOCKER_TOKEN }}
         run: echo "$DOCKER_TOKEN" | docker login --username "$DOCKER_USER" --password-stdin 2>&1
-      - name: Docker Buildx
+      - name: Docker Buildx (amd64)
         env:
           DOCKER_USER: ${{ github.repository_owner }}
           BUILD_ONLY: ${{ secrets.BUILD_ONLY }}
@@ -86,7 +86,7 @@ jobs:
             --cache-from type=local,src="${RUNNER_TEMP}/.buildx-cache-cuda" \
             --cache-to type=local,dest="${RUNNER_TEMP}/.buildx-cache-cuda-new" \
             -f Dockerfile.cuda \
-            -t "$DOCKER_USER/whisper-server:cuda" \
+            -t "$DOCKER_USER/whisper-server:cuda-amd64" \
             --pull \
             ${BUILD_ONLY:+--push} \
             .
@@ -99,7 +99,7 @@ jobs:
             --build-arg "VERSION=cuda" \
             --cache-from type=local,src="${RUNNER_TEMP}/.buildx-cache-cuda-new" \
             -f Dockerfile.cuda \
-            -t "quay.io/$DOCKER_USER/whisper-server:cuda" \
+            -t "quay.io/$DOCKER_USER/whisper-server:cuda-amd64" \
             --pull \
             ${BUILD_ONLY:+--push} \
             .
@@ -118,3 +118,139 @@ jobs:
           if [ -n "$BUILDER_NAME" ]; then
             docker buildx rm "$BUILDER_NAME" || true
           fi
+
+  buildx-cuda-arm64:
+    runs-on: ubuntu-24.04-arm
+    if: github.repository_owner == 'hwdsl2'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Cache
+        uses: actions/cache@v6
+        with:
+          path: |
+            ${{ runner.temp }}/.buildx-cache-cuda
+          key: ${{ secrets.CACHE_NAME }}-cuda-arm64-${{ github.sha }}-${{ github.run_id }}
+          restore-keys: |
+            ${{ secrets.CACHE_NAME }}-cuda-arm64-
+      - name: Set up Buildx
+        id: setup_buildx
+        shell: bash
+        run: |
+          docker buildx version
+          docker info
+
+          builder="builder-cuda-${GITHUB_SHA::8}"
+          docker buildx create --name "$builder" --driver docker-container --use
+          printf 'builder=%s\n' "$builder" >> "$GITHUB_OUTPUT"
+          docker buildx inspect --bootstrap "$builder"
+      - name: Quay.io Login
+        env:
+          QUAY_USER: ${{ secrets.QUAY_USER }}
+          QUAY_TOKEN: ${{ secrets.QUAY_TOKEN }}
+        run: echo "$QUAY_TOKEN" | docker login quay.io --username "$QUAY_USER" --password-stdin 2>&1
+      - name: Docker Hub Login
+        env:
+          DOCKER_USER: ${{ github.repository_owner }}
+          DOCKER_TOKEN: ${{ secrets.DOCKER_TOKEN }}
+        run: echo "$DOCKER_TOKEN" | docker login --username "$DOCKER_USER" --password-stdin 2>&1
+      - name: Docker Buildx (arm64)
+        env:
+          DOCKER_USER: ${{ github.repository_owner }}
+          BUILD_ONLY: ${{ secrets.BUILD_ONLY }}
+          RUNNER_TEMP: ${{ runner.temp }}
+        run: |
+          cd "$GITHUB_WORKSPACE"
+          pwd
+          ls -ld Dockerfile.cuda
+
+          [ "$BUILD_ONLY" = "true" ] && BUILD_ONLY=""
+          ts_now=$(date -u +'%Y-%m-%dT%H:%M:%SZ')
+          NO_CACHE_ARGS=()
+          if [ "${{ inputs.no_cache }}" = "true" ]; then
+            NO_CACHE_ARGS=(--no-cache)
+          fi
+
+          docker buildx build \
+            --progress plain \
+            --platform=linux/arm64 \
+            --build-arg "BUILD_DATE=$ts_now" \
+            --build-arg "VCS_REF=${GITHUB_SHA::8}" \
+            --build-arg "VERSION=cuda" \
+            "${NO_CACHE_ARGS[@]}" \
+            --cache-from type=local,src="${RUNNER_TEMP}/.buildx-cache-cuda" \
+            --cache-to type=local,dest="${RUNNER_TEMP}/.buildx-cache-cuda-new" \
+            -f Dockerfile.cuda \
+            -t "$DOCKER_USER/whisper-server:cuda-arm64" \
+            --pull \
+            ${BUILD_ONLY:+--push} \
+            .
+
+          docker buildx build \
+            --progress plain \
+            --platform=linux/arm64 \
+            --build-arg "BUILD_DATE=$ts_now" \
+            --build-arg "VCS_REF=${GITHUB_SHA::8}" \
+            --build-arg "VERSION=cuda" \
+            --cache-from type=local,src="${RUNNER_TEMP}/.buildx-cache-cuda-new" \
+            -f Dockerfile.cuda \
+            -t "quay.io/$DOCKER_USER/whisper-server:cuda-arm64" \
+            --pull \
+            ${BUILD_ONLY:+--push} \
+            .
+
+          /bin/rm -rf "${RUNNER_TEMP}/.buildx-cache-cuda"
+          /bin/mv -f "${RUNNER_TEMP}/.buildx-cache-cuda-new" "${RUNNER_TEMP}/.buildx-cache-cuda"
+      - name: Clear
+        if: always()
+        env:
+          BUILDER_NAME: ${{ steps.setup_buildx.outputs.builder }}
+        run: |
+          docker_config="${HOME}/.docker/config.json"
+          if [ -f "$docker_config" ]; then
+            shred -u "$docker_config" || rm -f "$docker_config"
+          fi
+          if [ -n "$BUILDER_NAME" ]; then
+            docker buildx rm "$BUILDER_NAME" || true
+          fi
+
+  manifest:
+    runs-on: ubuntu-24.04
+    if: github.repository_owner == 'hwdsl2'
+    needs: [buildx-cuda-amd64, buildx-cuda-arm64]
+    steps:
+      - name: Docker Hub Login
+        env:
+          DOCKER_USER: ${{ github.repository_owner }}
+          DOCKER_TOKEN: ${{ secrets.DOCKER_TOKEN }}
+        run: echo "$DOCKER_TOKEN" | docker login --username "$DOCKER_USER" --password-stdin 2>&1
+      - name: Quay.io Login
+        env:
+          QUAY_USER: ${{ secrets.QUAY_USER }}
+          QUAY_TOKEN: ${{ secrets.QUAY_TOKEN }}
+        run: echo "$QUAY_TOKEN" | docker login quay.io --username "$QUAY_USER" --password-stdin 2>&1
+      - name: Create multi-arch manifest
+        env:
+          DOCKER_USER: ${{ github.repository_owner }}
+          BUILD_ONLY: ${{ secrets.BUILD_ONLY }}
+        run: |
+          [ "$BUILD_ONLY" = "true" ] && BUILD_ONLY=""
+          [ -z "$BUILD_ONLY" ] && exit 0
+
+          # Docker Hub manifest
+          docker buildx imagetools create \
+            -t "$DOCKER_USER/whisper-server:cuda" \
+            "$DOCKER_USER/whisper-server:cuda-amd64" \
+            "$DOCKER_USER/whisper-server:cuda-arm64"
+
+          # Quay.io manifest
+          docker buildx imagetools create \
+            -t "quay.io/$DOCKER_USER/whisper-server:cuda" \
+            "quay.io/$DOCKER_USER/whisper-server:cuda-amd64" \
+            "quay.io/$DOCKER_USER/whisper-server:cuda-arm64"
+      - name: Clear
+        if: always()
+        run: |
+          shred -u "${HOME}/.docker/config.json"
+          rm -f "${HOME}/.docker/config.json"
